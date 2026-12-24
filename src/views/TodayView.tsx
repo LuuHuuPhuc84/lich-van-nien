@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -9,10 +9,17 @@ import {
   ShieldAlert,
   Sparkles
 } from 'lucide-react';
+import { getCanChiOfHour } from '../core/canchi.ts';
 import { checkDayWithBirthYear } from '../core/fengshui.ts';
 import { addDaysToSolar, getTodaySolar, isSameSolarDate } from '../core/lunar.ts';
 import { generateCalendarCardBlob } from '../core/shareCard.ts';
-import type { DaySummary, LunarEvent, SolarDate, UserProfile } from '../core/types.ts';
+import type {
+  DaySummary,
+  LunarEvent,
+  SolarDate,
+  UserProfile,
+  WallpaperMode
+} from '../core/types.ts';
 import { getQuoteForJD } from '../data/quotes.ts';
 
 interface TodayViewProps {
@@ -21,19 +28,60 @@ interface TodayViewProps {
   onSelectDate: (date: SolarDate) => void;
   defaultProfile?: UserProfile;
   eventsForDay: LunarEvent[];
+  wallpaper: WallpaperMode;
+  onOpenMonth: () => void;
+  onOpenEvents: () => void;
+  onOpenHolidays: () => void;
 }
+
+const WALLPAPER_STYLES: Record<WallpaperMode, React.CSSProperties> = {
+  sakura: {
+    backgroundImage:
+      'linear-gradient(180deg, rgba(255,245,250,0.22) 0%, rgba(255,240,246,0.12) 65%, rgba(255,255,255,0.58) 100%), url("/bg-sakura.jpg"), linear-gradient(160deg, #fce7f3 0%, #f5d0fe 45%, #e0e7ff 100%)',
+    backgroundSize: 'cover',
+    backgroundPosition: 'center'
+  },
+  bamboo: {
+    backgroundImage:
+      'radial-gradient(circle at 20% 20%, rgba(255,255,255,0.75) 0%, transparent 45%), radial-gradient(circle at 80% 70%, rgba(167,243,208,0.5) 0%, transparent 50%), linear-gradient(165deg, #ecfdf5 0%, #a7f3d0 50%, #6ee7b7 100%)'
+  },
+  sunset: {
+    backgroundImage:
+      'radial-gradient(circle at 70% 18%, rgba(254,240,138,0.7) 0%, transparent 42%), linear-gradient(170deg, #fff7ed 0%, #fed7aa 48%, #fda4af 100%)'
+  },
+  night: {
+    backgroundImage:
+      'radial-gradient(circle at 75% 18%, rgba(254,249,195,0.25) 0%, transparent 32%), linear-gradient(170deg, #0f172a 0%, #1e293b 55%, #312e81 100%)'
+  }
+};
 
 export function TodayView({
   selectedDate,
   day,
   onSelectDate,
   defaultProfile,
-  eventsForDay
+  eventsForDay,
+  wallpaper,
+  onOpenMonth,
+  onOpenEvents,
+  onOpenHolidays
 }: TodayViewProps) {
   const touchStartX = useRef<number | null>(null);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
+
   const quote = getQuoteForJD(day.lunar.jd);
   const isToday = isSameSolarDate(selectedDate, getTodaySolar());
+  const isDarkBg = wallpaper === 'night';
+
+  const currentHourChi = Math.floor(((now.getHours() + 1) % 24) / 2);
+  const currentHourCanChi = getCanChiOfHour(day.dayCanChi.canIndex, currentHourChi);
+  const clockStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
   const profileMatch = defaultProfile
     ? checkDayWithBirthYear(
@@ -92,148 +140,183 @@ export function TodayView({
   };
 
   const goodHours = day.hoangDaoHours.filter((h) => h.isGood);
+  const subtitleText =
+    day.holidays[0]?.name ??
+    eventsForDay[0]?.title ??
+    `Tiết ${day.tietKhi} • Ngày ${day.monthStatus}`;
 
   return (
     <div className="space-y-4">
-      {/* Tear-off Daily Calendar Card (Swipe left/right) */}
+      {/* FULL-BLEED SCENIC HERO CALENDAR (Matches Screenshot 1) */}
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="card-surface rounded-3xl overflow-hidden shadow-md select-none"
+        className="relative overflow-hidden shadow-sm select-none -mx-3.5 -mt-3.5 flex flex-col justify-between"
+        style={{
+          ...WALLPAPER_STYLES[wallpaper],
+          minHeight: 'calc(100svh - 86px)'
+        }}
       >
-        <div className="accent-header px-4 py-3.5 flex items-center justify-between">
+        {/* Top 3 pill buttons */}
+        <div className="flex items-center justify-between gap-2 px-3.5 pt-4">
+          <button
+            type="button"
+            onClick={onOpenHolidays}
+            className="bg-white/90 backdrop-blur-sm text-slate-800 text-xs font-bold px-4 py-1.5 rounded-full shadow-sm active:scale-95 transition-transform"
+          >
+            Lễ hội
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenMonth}
+            className="bg-white/90 backdrop-blur-sm text-slate-800 text-xs font-bold px-5 py-1.5 rounded-full shadow-sm active:scale-95 transition-transform"
+          >
+            Tháng {day.solar.month} - {day.solar.year}
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenEvents}
+            className="bg-white/90 backdrop-blur-sm text-slate-800 text-xs font-bold px-4 py-1.5 rounded-full shadow-sm active:scale-95 transition-transform"
+          >
+            Sự kiện
+          </button>
+        </div>
+
+        {/* Center hero day number + arrows */}
+        <div className="flex-1 flex flex-col items-center justify-center px-4 py-4 relative">
           <button
             type="button"
             aria-label="Ngày trước"
             onClick={() => onSelectDate(addDaysToSolar(selectedDate, -1))}
-            className="p-2 rounded-full bg-white/15 hover:bg-white/25"
+            className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/50 text-slate-700 hover:bg-white/80"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-
-          <div className="text-center">
-            <div className="text-xs font-semibold tracking-wider uppercase text-[var(--accent-text)]">
-              Tháng {day.solar.month} năm {day.solar.year}
-            </div>
-            <div className="text-base font-bold mt-0.5">{day.weekdayLabel}</div>
-          </div>
-
           <button
             type="button"
             aria-label="Ngày sau"
             onClick={() => onSelectDate(addDaysToSolar(selectedDate, 1))}
-            className="p-2 rounded-full bg-white/15 hover:bg-white/25"
+            className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/50 text-slate-700 hover:bg-white/80"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
-        </div>
-
-        <div className="px-5 pt-5 pb-4 text-center">
-          <div className="flex items-center justify-center gap-2 mb-1">
-            {!isToday && (
-              <button
-                type="button"
-                onClick={() => onSelectDate(getTodaySolar())}
-                className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full card-alt text-accent"
-              >
-                <RotateCcw className="w-3.5 h-3.5" /> Về hôm nay
-              </button>
-            )}
-            <span
-              className="text-xs font-bold px-2.5 py-1 rounded-full"
-              style={{
-                backgroundColor: day.monthStatus === 'Hoàng đạo' ? 'var(--good-bg)' : 'var(--warn-bg)',
-                color: day.monthStatus === 'Hoàng đạo' ? 'var(--good)' : 'var(--warn)'
-              }}
-            >
-              ● {day.monthStatus} ({day.score}/100)
-            </span>
-          </div>
 
           <div
-            className={`text-[6.2rem] font-extrabold leading-none tracking-tight my-1 ${
-              day.weekday === 0 ? 'text-accent' : ''
-            }`}
+            className="font-extrabold leading-none tracking-tight select-none"
+            style={{
+              fontSize: 'clamp(6.8rem, 29vw, 8.8rem)',
+              color: day.weekday === 0 ? '#DC2626' : isDarkBg ? '#FDE68A' : '#1D4ED8',
+              textShadow: isDarkBg
+                ? '0 4px 20px rgba(0,0,0,0.45)'
+                : '0 2px 0 #ffffff, 2px 0 0 #ffffff, -2px 0 0 #ffffff, 0 -2px 0 #ffffff, 0 8px 22px rgba(30, 58, 138, 0.22)'
+            }}
           >
             {day.solar.day}
           </div>
 
-          {/* Holidays / Events pills */}
-          {(day.holidays.length > 0 || eventsForDay.length > 0) && (
-            <div className="flex flex-wrap justify-center gap-1.5 my-2">
-              {day.holidays.map((h) => (
-                <span
-                  key={h.name}
-                  className="text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200"
-                >
-                  ★ {h.name}
-                </span>
-              ))}
-              {eventsForDay.map((ev) => (
-                <span
-                  key={ev.id}
-                  className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900"
-                >
-                  ⏰ {ev.title}
-                </span>
-              ))}
-            </div>
-          )}
-
-          {/* Lunar Date Summary Box */}
-          <div className="mt-3 rounded-2xl card-alt p-3.5 grid grid-cols-3 gap-2 items-center">
-            <div className="text-left">
-              <div className="text-[11px] text-muted">Can Chi</div>
-              <div className="text-xs font-bold mt-0.5 leading-snug">
-                Năm {day.yearCanChi.text}
-                <br />
-                Tháng {day.monthCanChi.text}
-              </div>
-            </div>
-
-            <div className="text-center border-x border-theme px-1">
-              <div className="text-[11px] text-muted uppercase font-semibold">Âm lịch</div>
-              <div className="text-3xl font-extrabold text-accent leading-tight">
-                {day.lunar.day}
-              </div>
-              <div className="text-xs font-semibold">
-                Tháng {day.lunar.month}
-                {day.lunar.leap ? ' (N)' : ''}
-              </div>
-            </div>
-
-            <div className="text-right">
-              <div className="text-[11px] text-muted">Ngày / Tiết</div>
-              <div className="text-xs font-bold mt-0.5 leading-snug">
-                {day.dayCanChi.text}
-                <br />
-                <span className="text-accent">{day.tietKhi}</span>
-              </div>
-            </div>
+          <div
+            className="text-2xl sm:text-3xl font-extrabold tracking-widest uppercase mt-1"
+            style={{
+              color: day.weekday === 0 ? '#DC2626' : isDarkBg ? '#FFFFFF' : '#1D4ED8',
+              textShadow: isDarkBg ? '0 2px 10px rgba(0,0,0,0.4)' : '0 1px 8px rgba(255,255,255,0.9)'
+            }}
+          >
+            {day.weekdayLabel}
           </div>
 
-          {/* Daily quote */}
-          <div className="mt-3.5 px-2">
-            <p className="font-serif italic text-sm leading-relaxed">“{quote.text}”</p>
-            <p className="text-[11px] text-muted font-medium mt-1">— {quote.author}</p>
+          <div
+            className="mt-2 text-sm font-bold text-center px-3 py-1 rounded-full"
+            style={{
+              color: isDarkBg ? '#F8FAFC' : '#1E293B',
+              backgroundColor: isDarkBg ? 'rgba(15,23,42,0.45)' : 'rgba(255,255,255,0.62)'
+            }}
+          >
+            {subtitleText}
           </div>
 
-          {/* Share button & hint */}
-          <div className="mt-3 pt-3 border-t border-theme flex items-center justify-between">
-            <span className="text-[11px] text-muted">Vuốt trái / phải để lật tờ lịch</span>
+          {!isToday && (
             <button
               type="button"
-              onClick={handleShareImage}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:opacity-80"
+              onClick={() => onSelectDate(getTodaySolar())}
+              className="mt-2.5 inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-white/90 text-[#DC2626] shadow-sm"
             >
-              <Share2 className="w-4 h-4" /> Chia sẻ ảnh
+              <RotateCcw className="w-3.5 h-3.5" /> Về hôm nay
             </button>
+          )}
+        </div>
+
+        {/* Frosted glass quote card */}
+        <div className="px-4 mb-3">
+          <div
+            className="rounded-2xl px-4 py-3 text-white shadow-sm"
+            style={{
+              backgroundColor: 'rgba(15, 23, 42, 0.42)',
+              backdropFilter: 'blur(6px)'
+            }}
+          >
+            <p className="text-[13px] font-medium leading-relaxed text-center font-serif">
+              {quote.text}
+            </p>
+            <p className="text-[11px] text-white/90 font-semibold text-right mt-1.5">
+              {quote.author}
+            </p>
           </div>
-          {shareMsg && <p className="text-xs text-accent font-medium mt-1">{shareMsg}</p>}
+        </div>
+
+        {/* Bottom crisp 3-column summary strip (Giờ | Âm lịch | Chi tiết) */}
+        <div className="bg-white/95 backdrop-blur-md border-t border-white/60 grid grid-cols-3 divide-x divide-slate-200 px-2 pt-3 pb-7 text-slate-800">
+          <div className="text-center px-1 flex flex-col justify-center">
+            <div className="text-xs font-bold text-[#1D4ED8] mb-1">Giờ</div>
+            <div className="text-xl font-extrabold leading-tight tabular-nums">{clockStr}</div>
+            <div className="text-xs font-semibold text-slate-600 mt-0.5">{currentHourCanChi.text}</div>
+          </div>
+
+          <div className="text-center px-1 flex flex-col justify-center">
+            <div className="text-xs font-bold text-[#1D4ED8] mb-0.5">
+              Tháng {day.lunar.month}
+              {day.lunar.leap ? ' (N)' : ''}
+            </div>
+            <div className="text-4xl font-extrabold leading-none text-[#1D4ED8]">
+              {day.lunar.day}
+            </div>
+          </div>
+
+          <div className="text-center px-1.5 flex flex-col justify-center">
+            <div className="text-xs font-bold text-[#1D4ED8] mb-1">Chi tiết</div>
+            <div className="text-[11px] font-semibold leading-snug text-slate-700">
+              Ngày {day.dayCanChi.text}
+              <br />
+              Tháng {day.monthCanChi.text}
+              <br />
+              Năm {day.yearCanChi.text}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Personalized day check against user's profile */}
+      {/* SCROLL BELOW FOR RICH DAY DETAILS */}
+      <div className="flex items-center justify-between pt-1">
+        <span
+          className="text-xs font-bold px-3 py-1 rounded-full"
+          style={{
+            backgroundColor: day.monthStatus === 'Hoàng đạo' ? 'var(--good-bg)' : 'var(--warn-bg)',
+            color: day.monthStatus === 'Hoàng đạo' ? 'var(--good)' : 'var(--warn)'
+          }}
+        >
+          ● Ngày {day.monthStatus} ({day.score}/100)
+        </span>
+        <button
+          type="button"
+          onClick={handleShareImage}
+          className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full card-surface text-accent shadow-sm"
+        >
+          <Share2 className="w-3.5 h-3.5" /> Chia sẻ ảnh
+        </button>
+      </div>
+      {shareMsg && <p className="text-xs text-accent font-semibold text-right">{shareMsg}</p>}
+
       {defaultProfile && profileMatch && (
         <div
           className="rounded-2xl p-3.5 border flex items-start gap-2.5"
@@ -275,32 +358,30 @@ export function TodayView({
 
       {/* Trực, 28 Sao, Nạp âm */}
       <div className="card-surface rounded-2xl p-4 space-y-3">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-bold">
-              Trực {day.truc.name}{' '}
-              <span
-                className="text-xs font-semibold px-2 py-0.5 rounded-full ml-1"
-                style={{
-                  backgroundColor:
-                    day.truc.rating === 'tốt'
-                      ? 'var(--good-bg)'
-                      : day.truc.rating === 'xấu'
-                      ? 'var(--bad-bg)'
-                      : 'var(--warn-bg)',
-                  color:
-                    day.truc.rating === 'tốt'
-                      ? 'var(--good)'
-                      : day.truc.rating === 'xấu'
-                      ? 'var(--bad)'
-                      : 'var(--warn)'
-                }}
-              >
-                {day.truc.rating}
-              </span>
-            </h3>
-            <p className="text-xs text-muted mt-1">{day.truc.summary}</p>
-          </div>
+        <div>
+          <h3 className="text-sm font-bold">
+            Trực {day.truc.name}{' '}
+            <span
+              className="text-xs font-semibold px-2 py-0.5 rounded-full ml-1"
+              style={{
+                backgroundColor:
+                  day.truc.rating === 'tốt'
+                    ? 'var(--good-bg)'
+                    : day.truc.rating === 'xấu'
+                    ? 'var(--bad-bg)'
+                    : 'var(--warn-bg)',
+                color:
+                  day.truc.rating === 'tốt'
+                    ? 'var(--good)'
+                    : day.truc.rating === 'xấu'
+                    ? 'var(--bad)'
+                    : 'var(--warn)'
+              }}
+            >
+              {day.truc.rating}
+            </span>
+          </h3>
+          <p className="text-xs text-muted mt-1">{day.truc.summary}</p>
         </div>
 
         <div className="grid grid-cols-2 gap-2 text-xs">

@@ -15,7 +15,7 @@ import { getDaySummary } from '../core/dayDetails.ts';
 import { getTodaySolar } from '../core/lunar.ts';
 import { refreshHomeWidgets, requestAddHomeWidget } from '../core/nativeWidget.ts';
 import { createBackupPayload, restoreFromBackup } from '../core/storage.ts';
-import type { AppSettings, BackupPayload, LunarEvent, ThemeMode } from '../core/types.ts';
+import type { AppSettings, BackupPayload, LunarEvent, ThemeMode, WallpaperMode } from '../core/types.ts';
 import { PRAYERS } from '../data/prayers.ts';
 
 interface UtilitiesViewProps {
@@ -25,6 +25,7 @@ interface UtilitiesViewProps {
   onDeleteEvent: (id: string) => void;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onRestoreAll: (payload: BackupPayload) => void;
+  initialSection?: 'events' | 'prayers' | 'settings';
 }
 
 export function UtilitiesView({
@@ -33,9 +34,10 @@ export function UtilitiesView({
   onAddEvent,
   onDeleteEvent,
   onUpdateSettings,
-  onRestoreAll
+  onRestoreAll,
+  initialSection = 'events'
 }: UtilitiesViewProps) {
-  const [section, setSection] = useState<'events' | 'prayers' | 'settings'>('events');
+  const [section, setSection] = useState<'events' | 'prayers' | 'settings'>(initialSection);
 
   // Event form state
   const [title, setTitle] = useState('');
@@ -365,6 +367,37 @@ export function UtilitiesView({
                   <div className="text-[10px] text-muted">{th.desc}</div>
                 </button>
               ))}
+            </div>
+
+            <div className="pt-2 border-t border-theme space-y-2">
+              <div className="text-xs font-bold">Hình nền tờ lịch (Trang chủ)</div>
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    { id: 'sakura', label: 'Hoa đào xuân', swatch: 'linear-gradient(135deg,#fce7f3,#f472b6)' },
+                    { id: 'bamboo', label: 'Trúc xanh dịu', swatch: 'linear-gradient(135deg,#ecfdf5,#34d399)' },
+                    { id: 'sunset', label: 'Hoàng hôn ấm', swatch: 'linear-gradient(135deg,#fff7ed,#fb923c)' },
+                    { id: 'night', label: 'Đêm trăng', swatch: 'linear-gradient(135deg,#0f172a,#312e81)' }
+                  ] as { id: WallpaperMode; label: string; swatch: string }[]
+                ).map((wp) => (
+                  <button
+                    key={wp.id}
+                    type="button"
+                    onClick={() => onUpdateSettings({ wallpaper: wp.id })}
+                    className={`flex items-center gap-2 rounded-xl p-2 border text-left transition-all ${
+                      settings.wallpaper === wp.id
+                        ? 'border-[var(--accent)] bg-[var(--surface-alt)] font-bold'
+                        : 'border-theme'
+                    }`}
+                  >
+                    <span
+                      className="w-7 h-7 rounded-lg shrink-0 border border-white/60 shadow-sm"
+                      style={{ background: wp.swatch }}
+                    />
+                    <span className="text-xs">{wp.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
             <label className="flex items-center justify-between pt-2 border-t border-theme">

@@ -11,6 +11,7 @@ const KEYS = {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'classic',
+  wallpaper: 'sakura',
   elderMode: false,
   notificationsEnabled: false
 };

@@ -11,14 +11,15 @@ import {
   saveSettings
 } from './core/storage.ts';
 import type { AppSettings, BackupPayload, LunarEvent, SolarDate, UserProfile } from './core/types.ts';
-import { ConverterView } from './views/ConverterView.tsx';
-import { FengShuiView } from './views/FengShuiView.tsx';
+import { ExploreView } from './views/ExploreView.tsx';
+import { FortuneView } from './views/FortuneView.tsx';
 import { MonthView } from './views/MonthView.tsx';
+import { PrayersView } from './views/PrayersView.tsx';
 import { TodayView } from './views/TodayView.tsx';
-import { UtilitiesView } from './views/UtilitiesView.tsx';
 
 export default function App() {
   const [tab, setTab] = useState<TabKey>('today');
+  const [exploreInitial, setExploreInitial] = useState<'menu' | 'converter' | 'fengshui' | 'events' | 'settings'>('menu');
   const [selectedDate, setSelectedDate] = useState<SolarDate>(() => getTodaySolar());
 
   const [profiles, setProfiles] = useState<UserProfile[]>(() => loadProfiles());
@@ -112,27 +113,13 @@ export default function App() {
     setTab('today');
   };
 
+  const openExplore = (route: 'menu' | 'converter' | 'fengshui' | 'events' | 'settings') => {
+    setExploreInitial(route);
+    setTab('explore');
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Compact top app bar */}
-      <header className="sticky top-0 z-30 card-surface border-b px-4 py-2.5">
-        <div className="max-w-lg mx-auto flex items-center justify-between">
-          <div>
-            <h1 className="text-sm font-extrabold tracking-tight text-accent">
-              LỊCH VẠN NIÊN VIỆT
-            </h1>
-            <p className="text-[10px] text-muted">Offline • Không quảng cáo</p>
-          </div>
-          <div className="text-right text-[11px] font-semibold">
-            <div>Năm {daySummary.yearCanChi.text}</div>
-            <div className="text-muted">
-              {daySummary.lunar.day}/{daySummary.lunar.month} ÂL
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Main scrollable content */}
       <main className="flex-1 max-w-lg w-full mx-auto px-3.5 pt-3.5 pb-24">
         {tab === 'today' && (
           <TodayView
@@ -141,38 +128,48 @@ export default function App() {
             onSelectDate={setSelectedDate}
             defaultProfile={defaultProfile}
             eventsForDay={eventsForSelectedDay}
+            wallpaper={settings.wallpaper}
+            onOpenMonth={() => setTab('month')}
+            onOpenEvents={() => openExplore('events')}
+            onOpenHolidays={() => openExplore('converter')}
           />
         )}
         {tab === 'month' && (
           <MonthView
             selectedDate={selectedDate}
             onSelectDateAndOpenToday={jumpToDateAndShowToday}
+            onAddEventClick={() => openExplore('events')}
             events={events}
           />
         )}
-        {tab === 'convert' && <ConverterView onJumpToDate={jumpToDateAndShowToday} />}
-        {tab === 'fengshui' && (
-          <FengShuiView
+        {tab === 'prayers' && <PrayersView />}
+        {tab === 'fortune' && <FortuneView />}
+        {tab === 'explore' && (
+          <ExploreView
+            key={exploreInitial}
+            initialRoute={exploreInitial}
             profiles={profiles}
-            defaultProfileId={settings.defaultProfileId}
+            events={events}
+            settings={settings}
             onAddProfile={handleAddProfile}
             onDeleteProfile={handleDeleteProfile}
             onSetDefaultProfile={(id) => handleUpdateSettings({ defaultProfileId: id })}
-          />
-        )}
-        {tab === 'utilities' && (
-          <UtilitiesView
-            events={events}
-            settings={settings}
             onAddEvent={handleAddEvent}
             onDeleteEvent={handleDeleteEvent}
             onUpdateSettings={handleUpdateSettings}
             onRestoreAll={handleRestoreAll}
+            onJumpToDate={jumpToDateAndShowToday}
           />
         )}
       </main>
 
-      <BottomNav active={tab} onChange={setTab} />
+      <BottomNav
+        active={tab}
+        onChange={(next) => {
+          if (next === 'explore') setExploreInitial('menu');
+          setTab(next);
+        }}
+      />
     </div>
   );
 }

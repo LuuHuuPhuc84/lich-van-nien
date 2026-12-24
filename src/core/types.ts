@@ -1,6 +1,7 @@
 export type Gender = 'male' | 'female';
 export type ElementType = 'Kim' | 'Mộc' | 'Thủy' | 'Hỏa' | 'Thổ';
 export type ThemeMode = 'classic' | 'modern' | 'dark';
+export type WallpaperMode = 'sakura' | 'bamboo' | 'sunset' | 'night';
 
 export interface SolarDate {
   day: number;
@@ -116,6 +117,7 @@ export interface LunarEvent {
 
 export interface AppSettings {
   theme: ThemeMode;
+  wallpaper: WallpaperMode;
   elderMode: boolean; // large font, high contrast
   notificationsEnabled: boolean;
   defaultProfileId?: string;
