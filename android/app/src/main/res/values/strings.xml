@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Lịch Vạn Niên Việt</string>
+    <string name="title_activity_main">Lịch Vạn Niên Việt</string>
+    <string name="package_name">vn.lichvannien.app</string>
+    <string name="custom_url_scheme">vn.lichvannien.app</string>
+    <string name="widget_description">Xem nhanh ngày Dương – Âm, Can Chi và Hoàng đạo ngay trên màn hình chính.</string>
+</resources>

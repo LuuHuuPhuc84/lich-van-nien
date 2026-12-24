@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle drop shadow behind calendar page -->
+    <path
+        android:fillColor="#40000000"
+        android:pathData="M28,29 h52 a8,8 0 0 1 8,8 v47 a8,8 0 0 1 -8,8 h-52 a8,8 0 0 1 -8,-8 v-47 a8,8 0 0 1 8,-8 z" />
+
+    <!-- Cream tear-off calendar body -->
+    <path
+        android:fillColor="#FFFBF2"
+        android:pathData="M28,27 h52 a8,8 0 0 1 8,8 v46 a8,8 0 0 1 -8,8 h-52 a8,8 0 0 1 -8,-8 v-46 a8,8 0 0 1 8,-8 z" />
+
+    <!-- Gold inner border -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#D97706"
+        android:strokeWidth="1.2"
+        android:pathData="M30,29 h48 a6,6 0 0 1 6,6 v44 a6,6 0 0 1 -6,6 h-48 a6,6 0 0 1 -6,-6 v-44 a6,6 0 0 1 6,-6 z" />
+
+    <!-- Red top header band -->
+    <path
+        android:fillColor="#B91C1C"
+        android:pathData="M28,27 h52 a8,8 0 0 1 8,8 v10 h-68 v-10 a8,8 0 0 1 8,-8 z" />
+
+    <!-- Gold accent stripe below header -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M20,45 h68 v2 h-68 z" />
+
+    <!-- Two binder rings at top -->
+    <path
+        android:fillColor="#FDE68A"
+        android:strokeColor="#7F1D1D"
+        android:strokeWidth="1.2"
+        android:pathData="M36,21 h4 a2,2 0 0 1 2,2 v8 a2,2 0 0 1 -2,2 h-4 a2,2 0 0 1 -2,-2 v-8 a2,2 0 0 1 2,-2 z" />
+    <path
+        android:fillColor="#FDE68A"
+        android:strokeColor="#7F1D1D"
+        android:strokeWidth="1.2"
+        android:pathData="M68,21 h4 a2,2 0 0 1 2,2 v8 a2,2 0 0 1 -2,2 h-4 a2,2 0 0 1 -2,-2 v-8 a2,2 0 0 1 2,-2 z" />
+
+    <!-- Yin-Yang medallion center (54, 65), radius 14 -->
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M54,51 a14,14 0 1 1 0,28 a14,14 0 1 1 0,-28 z" />
+    <path
+        android:fillColor="#FFFBF2"
+        android:pathData="M54,52 a13,13 0 0 0 0,26 a6.5,6.5 0 0 1 0,-13 a6.5,6.5 0 0 0 0,-13 z" />
+    <!-- Top dot (cream inside dark? Wait: right half is dark, top swirl is cream) -->
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M54,56.5 a2.2,2.2 0 1 1 0,4.4 a2.2,2.2 0 1 1 0,-4.4 z" />
+    <path
+        android:fillColor="#FFFBF2"
+        android:pathData="M54,69.5 a2.2,2.2 0 1 1 0,4.4 a2.2,2.2 0 1 1 0,-4.4 z" />
+
+    <!-- Small gold decorative corner dots on header -->
+    <path
+        android:fillColor="#FDE68A"
+        android:pathData="M48,36 h12 v2.5 h-12 z" />
+</vector>
